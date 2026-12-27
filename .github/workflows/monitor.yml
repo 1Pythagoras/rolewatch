@@ -1,0 +1,71 @@
+name: Rolewatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['rolewatch/**', '.github/workflows/monitor.yml']
+  schedule:
+    - cron: "0 6,16 * * *"
+permissions: {}
+concurrency:
+  group: rolewatch
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: rolewatch
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check scanner and privacy rules
+        run: python -m unittest -v
+      - name: Enable semantic matching when available
+        run: python -m pip install --quiet fastembed==0.7.3
+        continue-on-error: true
+      - name: Check public vacancies
+        env:
+          SEMANTIC: "1"
+        run: |
+          python -u monitor.py
+          python -m unittest -v
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          a=json.load(open('public/jobs.json'))
+          print('### Rolewatch scan',a['checked'])
+          for k,v in a['sources'].items(): print('-',k,'—',v)
+          print('Total records',sum(k.startswith('j:') for k in a))
+          PY
+      - name: Retain job history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/jobs.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh Rolewatch public vacancies"
+            git push
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: rolewatch/public
+  deploy:
+    if: github.event.repository.private == false || vars.ROLEWATCH_PAGES == 'true'
+    needs: refresh
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

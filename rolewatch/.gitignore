@@ -1,0 +1,9 @@
+*.json
+!public/jobs.json
+*.docx
+*.pdf
+*.pptx
+*.txt
+*.env
+__pycache__/
+Rolewatch-*
