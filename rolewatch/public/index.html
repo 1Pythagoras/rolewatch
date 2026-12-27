@@ -1,116 +1,17 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel=manifest href="./manifest.webmanifest"><title>Rolewatch • Nigeria</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f6f7f4;color:#182d2a;font:15px/1.45 Arial,sans-serif}main,header{max-width:1100px;margin:auto;padding:0 5%}header,section,footer,nav,.top{display:flex;align-items:center;gap:10px}header{height:78px;justify-content:space-between}b{font-size:21px;letter-spacing:-.7px}b i{background:#154b41;color:#cbf589;border-radius:12px;padding:7px 10px;margin-right:8px;font-style:normal}button,select,input,a{color:inherit;background:white;padding:11px 14px;border:1px solid #d8ded9;border-radius:10px;font:inherit;cursor:pointer;text-decoration:none}button:hover,a:hover,select:hover{border-color:#31735e}section{padding:32px;border-radius:20px;background:#103f36;color:white;position:relative;overflow:hidden}section div{z-index:1}svg{position:absolute;right:-45px;top:-95px;width:390px;opacity:.45}small{font-size:12px}section small{letter-spacing:2px;color:#cafa92;font-weight:bold}h1{font:normal clamp(34px,5vw,50px)/1.05 Georgia;margin:12px 0}section span{color:#d1e4dd;font-size:13px}nav{overflow:auto;margin:20px 0 12px;gap:5px}nav button{white-space:nowrap;border:0;background:none;font-size:14px;padding:10px 13px}nav .on,a{background:#164e42;color:white}form{display:flex;gap:8px;flex-wrap:wrap}input{flex:1;min-width:180px;cursor:text}#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-bottom:55px}article{display:flex;flex-direction:column;background:white;border:1px solid #dfe4df;border-radius:16px;padding:21px;overflow-wrap:anywhere}.top,footer{justify-content:space-between;flex-wrap:wrap}em{background:#e4f4e6;color:#205a3e;font: bold 12px Arial;border-radius:6px;padding:6px 9px}em.Enquire,em.Closed{background:#eef0f2;color:#4d5660}em.Advertised{background:#fff0d9;color:#854809}h2{font-size:21px;line-height:1.2;letter-spacing:-.6px;margin:18px 0 6px}p{font-size:14px;color:#516260;margin:13px 0 20px}footer{margin-top:auto;border-top:1px solid #edf0eb;padding-top:14px;font-size:14px}#info{font-size:13px;margin:17px 0}strong{font-size:14px;color:#246757}select{max-width:100%}#alert{color:#993c17} @media(max-width:720px){#cards{grid-template-columns:1fr}section{padding:24px 18px}svg{right:-210px;opacity:.21}input{width:100%;flex:auto}form select{font-size:14px;flex:1;min-width:0}article{padding:17px}nav{margin-right:-5%}header{height:70px}input{font-size:16px}}
-</style><header><b><i>◎</i>Rolewatch</b><button id=refresh>↻ Refresh</button></header><main>
-<section><div><small>NIGERIA / ENGINEERING</small><h1>Opportunity board</h1><span id=stamp>Checking for updates…</span></div><svg viewBox="0 0 400 400" fill="none" stroke="#a2d989"><g transform="translate(200,200)"><circle r="60"/><circle r="100"/><circle r="140"/><circle r="180"/><path d="M-190 0H190M0 -190V190M0 0L120 -135A180 180 0 0 0 0 -180Z" fill="#bfee8a" fill-opacity=".22"/><g fill="#daff92"><circle cx="39" cy="-92" r="6"/><circle cx="-82" cy="55" r="5"/><circle cx="125" cy="63" r="4"/></g></g></svg></section>
-<style>
-dialog{width:min(650px,96%);border:0;border-radius:18px;color:inherit;padding:22px;max-height:92dvh}dialog::backdrop{background:#07261fb0}dialog h2{margin-top:5px}dialog textarea,dialog input{width:100%;padding:13px;line-height:1.55;font:16px/1.5 Arial;border:1px solid #bbc9c5;border-radius:9px;margin:5px 0 10px;color:#193832;cursor:text}dialog label{font-weight:bold;display:block;font-size:14px}dialog textarea{height:32vh;resize:vertical}.call{background:#e4f5cf;border-color:#bbd99e;font-weight:600;margin:0 0 14px}.line{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.line button{font-size:14px}.heroBtn{background:#194e42;color:white}#msg{color:#15573b}#tools{margin:16px 0}#tools small{color:#4c625c}#reason{margin:8px 0}#cvname{overflow-wrap:anywhere}#box .top{position:sticky;top:-22px;background:white;padding:10px 0;z-index:2}button:focus-visible{outline:3px solid #bd832e}
-</style>
-<div id=tools class=line><button class="heroBtn" onclick="document.getElementById('import').click()">Import personal file</button><input hidden type=file accept=".json" id=import><button id=export>Download backup</button><small id=hint>Personal file · keep off GitHub</small></div>
-<dialog id=box aria-label="Application assistant"><div class=top><strong>Application assistant</strong><button id=close>Close</button></div>
-<h2 id=position></h2><strong id=rating></strong><p id=reason></p><small id=cvname></small>
-<p id=warning></p><div class=line><button id=mail>Application email</button><button id=cover>Cover letter</button></div>
-<label id=topic>Subject<input id=subj></label><label><span id=kind></span><textarea id=words></textarea></label>
-<div class=line><button id=save class=heroBtn>Save edits</button><button id=copy>Copy text</button><button id=download>Save .txt</button></div><p id=msg role=status></p><small>Review the details and attach the CV before sending. Nothing is sent automatically.</small></dialog>
-<details><summary>Search coverage</summary><pre style="white-space:pre-wrap" id=health></pre></details><nav id=tabs></nav><form onsubmit="return false"><input id=query placeholder="Search jobs, companies or locations" aria-label="Search jobs"><select id=track aria-label="CV"><option value="">All CVs</option><option>Design</option><option>Aerospace</option><option>Manufacturing</option><option>Energy</option></select><select id=sort aria-label="Sort"><option>Newest first</option><option>Deadline first</option></select></form>
-<div id=alert role=alert></div><div id=info></div><div id=cards></div>
-<script>
-const $=id=>document.getElementById(id),safe=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-let data={},tab='Jobs'
-function paint(){
-let today=new Date(Date.now()+3600000).toISOString().slice(0,10)
-let groups={Jobs:[],Outreach:[],Saved:[],Applied:[],Interview:[],Closed:[],Hidden:[]}
-for(let [k,j] of Object.entries(data))if(k.startsWith('j:')){
-let state=data['s:'+j.id]||'Track',status=j.deadline&&j.deadline<today?'Closed':j.status
-let item={...j,state,status}
-if(state!=='Track')groups[state].push(item)
-if(state==='Track'||state==='Saved')groups[status==='Closed'?'Closed':status==='Enquire'?'Outreach':'Jobs'].push(item)
-}
-$('tabs').innerHTML=Object.keys(groups).map(k=>'<button class="'+(tab===k?'on':'')+'">'+k+' · '+groups[k].length+'</button>').join('')
-let items=groups[tab].filter(j=>(!$('track').value||j.cv===$('track').value)&&Object.values(j).join(' ').toLowerCase().includes($('query').value.trim().toLowerCase()))
-items.sort((a,b)=>$('sort').selectedIndex?(a.deadline||'9999').localeCompare(b.deadline||'9999'):b.added.localeCompare(a.added)||(data['a:'+b.id]?.score||0)-(data['a:'+a.id]?.score||0))
-$('info').textContent=items.length+' matches · '+(tab==='Outreach'?'Check availability before applying.': 'Advertised = job board listing. Confirm NYSC eligibility with the employer.')
-$('cards').innerHTML=items.map(j=>'<article><div class=top><em class="'+j.status+'">'+j.status+'</em><small>'+(j.deadline?'Deadline '+j.deadline:'Added '+j.added)+'</small></div><h2>'+safe(j.title)+'</h2><strong>'+safe(j.company)+' · '+safe(j.place)+'</strong><p>'+safe(j.note)+'</p><small style="margin-bottom:14px">'+safe(j.cv)+' CV</small>'+(data['a:'+j.id]?'<button class="call" data-coach="'+j.id+'">Application assistant · '+safe(data['a:'+j.id].score)+'/10 fit</button>':'<small>Import your personal file for drafts</small>')+'<footer><a target="_blank" rel="noopener noreferrer" href="'+safe(j.url)+'">View source ↗</a><select aria-label="Application status" data-id="'+j.id+'">'+['Track','Saved','Applied','Interview','Hidden'].map(s=>'<option '+(s===j.state?'selected':'')+'>'+s+'</option>').join('')+'</select></footer></article>').join('')||'<p>No matches here. Try another tab or clear your filters.</p>'
-}
-const offline=null;
-let personal={},feed={}
-const persist=()=>localStorage.setItem('rw-private-v1',JSON.stringify(personal))
-function prepare(){
- data={...feed,...personal}
- for(let [k,j] of Object.entries(data)){
- if(!k.startsWith('j:')||data['a:'+j.id])continue
- let profile=data.profile,ev=profile?.evidence?.[j.cv]
- if(!ev)continue
- let ask=j.status==='Enquire',score=(j.junior?7:5)-(j.note.includes('Check NYSC')?1:0)
- let subject=ask?'Enquiry about '+j.title:j.title
- let opening=ask?'I’d like to ask whether you’re considering recent graduates for '+j.title+' at '+j.company+'.':'I’m applying for the '+j.title+' position at '+j.company+'.'
- let close=ask?'Would your team be open to considering my CV?':'I’d appreciate the opportunity to discuss the role with your team.'
- let greet='Dear '+j.company+' team,',sign='Best regards,\n'+profile.name
- let focus=j.focus?'The part of the role that caught my attention was '+j.focus+'. ':''
- data['a:'+j.id]={score,cv:j.cv,why:'Preliminary '+(j.semantic?'AI':'keyword')+' match based on '+ev[2]+'. '+ev[3]+' Verify eligibility and tailor this starter draft.',subject,email:[greet,opening,ev[0]+' '+profile.timing,'I’ve attached my CV for your consideration.',sign].join('\n\n'),letter:[greet,opening+' '+profile.intro,focus+ev[1],profile.timing+' '+close,sign].join('\n\n')}
- }
- $('stamp').textContent=(offline?'Offline copy · ':'Latest feed · ')+new Date(feed.checked).toLocaleString('en-GB',{timeZone:'Africa/Lagos',dateStyle:'medium',timeStyle:'short'})+' WAT'
- $('hint').textContent=personal.profile?'Personal profile on this device · back up before clearing browser data.':'Import Rolewatch-Personal.json to unlock your drafts.'
- $('health').textContent=Object.entries(feed.sources||{}).map(([k,v])=>k+' — '+v).join('\n')||'Initial list'
- paint()
-}
-function restore(d){
- if(!d?.profile?.name||!d.profile.evidence)throw Error()
- let next={profile:d.profile}
- for(let [key,v] of Object.entries(d))if(/^[asd]:[a-z0-9-]{1,75}$/.test(key))next[key]=v
- personal=next
-}
-$('import').onchange=async e=>{try{
- const f=e.target.files[0];if(!f)return
- if(personal.profile&&!confirm('Replace this device’s profile and edits with your backup?'))return
- restore(JSON.parse(await f.text()));persist();prepare();$('alert').textContent='Personal file imported on this device.'
-}catch{$('alert').textContent='Check your personal JSON file and browser storage.'}finally{e.target.value=''}}
-async function read(){
- try{let raw=localStorage.getItem('rw-private-v1');if(raw)restore(JSON.parse(raw))}catch{}
- try{
- if(!offline){const r=await fetch('./jobs.json',{cache:'no-store'});if(!r.ok)throw Error();feed=await r.json();try{localStorage.setItem('rw-feed',JSON.stringify(feed))}catch{}}
- else feed=offline
- $('alert').textContent=''
- }catch{feed=JSON.parse(localStorage.getItem('rw-feed')||'{}');$('alert').textContent='Network unavailable. Showing the last downloaded list.'}
- if(feed.checked)prepare()
-}
-$('cards').onchange=async e=>{let id=e.target.dataset.id,state=e.target.value;e.target.disabled=true;try{personal['s:'+id]=state;persist();data['s:'+id]=state;$('alert').textContent=''}catch{$('alert').textContent='Could not save. Please try again.'}paint()}
-$('tabs').onclick=e=>{if(e.target.tagName==='BUTTON'){tab=e.target.textContent.split(' ')[0];paint()}}
-$('query').oninput=$('track').onchange=$('sort').onchange=paint;$('refresh').onclick=read;read()
-let current,mode,draft,dirty=false
-function downloadFile(name,content,type='text/plain'){
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000)
-}
-$('export').onclick=()=>{if(!personal.profile){alert('Import your personal profile first.');return}if(data.checked)downloadFile('Rolewatch-Personal.json',JSON.stringify({...data,...personal}),'application/json')}
-function changeMode(k){
- if(mode)draft[mode]=$('words').value
- mode=k;$('words').value=draft[k];$('topic').hidden=k!=='email';$('topic').style.display=k==='email'?'block':'none'
- $('kind').textContent=k==='email'?'Email body':'Cover letter'
- $('mail').className=k==='email'?'heroBtn':'';$('cover').className=k==='letter'?'heroBtn':''
- $('msg').textContent=dirty?'Unsaved edits':''
-}
-$('cards').onclick=e=>{
- let id=e.target.dataset.coach;if(!id)return
- const j=data['j:'+id],a=data['a:'+id];if(!a)return
- current=id;mode=null;dirty=false;draft={...a,...data['d:'+id]}
- $('position').textContent=j.company+' · '+j.title
- $('rating').textContent=Number(a.score)+'/10 fit · '+a.cv+' CV'
- $('reason').textContent=a.why
- $('cvname').textContent='Recommended CV · '+(a.cv==='Aerospace'?'Aerospace_Robotics':a.cv)+' CV'
- $('warning').textContent=(j.status==='Closed'||(j.deadline&&j.deadline<new Date(Date.now()+3600000).toISOString().slice(0,10))?'Closed. Keep this draft for reference. ':j.status==='Enquire'?'Enquiry only. Hiring is unconfirmed. ':'')+'Fit measures relevant work, eligibility and evidence. It cannot predict an offer.'
- $('subj').value=draft.subject;changeMode('email');$('box').showModal();$('box').scrollTop=0
-}
-$('close').onclick=()=>{if(!dirty||confirm('Discard unsaved changes?'))$('box').close()}
-$('box').oncancel=e=>{if(dirty&&!confirm('Discard unsaved changes?'))e.preventDefault()}
-$('words').oninput=$('subj').oninput=()=>{dirty=true;$('msg').textContent='Unsaved edits'}
-$('cover').onclick=()=>changeMode('letter');$('mail').onclick=()=>changeMode('email')
-$('save').onclick=async()=>{
- draft[mode]=$('words').value
- const id=current,value={email:draft.email,letter:draft.letter,subject:$('subj').value}
- try{
- personal['d:'+id]=value;persist();data['d:'+id]=value;dirty=false;$('msg').textContent='Saved'
- }catch{$('msg').textContent='Save failed. Download the text to keep a copy.'}
-}
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('words').value);$('msg').textContent='Copied'}catch{$('words').select();$('msg').textContent='Use Copy on the selected text.'}}
-$('download').onclick=()=>downloadFile(current+'-'+mode+'.txt',(mode==='email'?$('subj').value+String.fromCharCode(10,10):'')+$('words').value)
-</script></main></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#103f36"><meta name="description" content="Browse free job listings across Nigeria, save roles and prepare applications on your device."><title>Rolewatch — Jobs in Nigeria</title><link rel="icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="app.css"></head>
+<body><header><div class="wrap bar"><a class="logo" href="./"><img src="icon.svg" width="34" alt="">Rolewatch</a><nav id="nav"><button data-tab="Jobs" class="active">Explore</button><button data-tab="Saved">Saved <span id="ns"></span></button><button data-tab="Applications">Applications</button><button data-tab="Outreach">Outreach</button></nav><button id="profile" class="outline">My profile</button></div></header>
+<main class="wrap"><div id="hero"><div id="art" aria-hidden="true"></div><div class="heroCopy"><div class="eyebrow"><i></i> NIGERIA &nbsp; / &nbsp; JOB BOARD</div><h1 id="title">Find your next role.</h1><div id="tagline">Explore opportunities across Nigeria, from internships to leadership.</div></div>
+<form id="search"><label class="term"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="q" aria-label="Search jobs" placeholder="Job title, company or skill"></label><label class="loc"><svg viewBox="0 0 24 24"><path d="M20 10Q20 15 12 22Q4 15 4 10A8 8 0 1 1 20 10Z"/><circle cx="12" cy="10" r="3"/></svg><select id="state" aria-label="Location"><option value="">All Nigeria</option></select></label><button class="fill">Search jobs</button></form></div>
+<div class="strip"><span id="latest">Loading listings…</span><button id="reload">↻ Refresh</button><button id="coverage">Sources</button></div>
+<div class="layout"><aside><div class="row"><h3>Filters</h3><button id="clear">Clear all</button></div><div id="filters">
+<label>Profession<select id="field"><option value="">All professions</option></select></label>
+<label>Career level<select id="level"><option value="">Any level</option><option>Graduate / intern</option><option>Entry level</option><option>Mid level</option><option>Senior / lead</option></select></label>
+<label>Work arrangement<select id="mode"><option value="">All arrangements</option><option>Remote</option><option>Hybrid</option><option>On Site</option></select></label>
+<label>Job type<select id="kind"><option value="">All types</option><option>Full Time</option><option>Part Time</option><option>Contract</option><option>Internship</option><option>Freelance</option><option>Volunteer</option><option>Temporary</option></select></label>
+<label>Date posted<select id="age"><option value="">Any date</option><option value="1">Today</option><option value="3">Past 3 days</option><option value="7">Past week</option><option value="14">Past fortnight</option></select></label>
+<label>Source<select id="source"><option value="">All sources</option></select></label>
+<label class="check"><input type="checkbox" id="nysc">Mentions NYSC</label><label class="check"><input type="checkbox" id="following">Companies I follow</label>
+<p>Level, work arrangement and job type come from listing text. Check eligibility and deadlines with the employer.</p></div></aside>
+<section><div class="row results"><h2 id="count" aria-live="polite">Jobs</h2><select id="sort" aria-label="Sort jobs"><option>Newest first</option><option>Best match</option><option>Deadline first</option><option>Company A–Z</option></select></div><div id="pills"></div><div id="cards"></div><button id="more" class="outline" hidden>Show more jobs</button></section></div>
+<footer>Rolewatch 2.0 &nbsp; · &nbsp; Free to use &nbsp; · &nbsp; Your profile and activity stay in this browser. <button id="privacy">Data & backups</button></footer></main>
+<dialog id="modal"><div class="row top"><b id="heading"></b><button id="close" aria-label="Close">✕</button></div><div id="content"></div></dialog><div id="toast" role="status" hidden></div><script src="app.js"></script></body></html>

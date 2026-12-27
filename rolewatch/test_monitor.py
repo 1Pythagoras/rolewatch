@@ -15,6 +15,13 @@ class Scanner(unittest.TestCase):
   data=json.loads(Path('public/jobs.json').read_text())
   assert data.get('checked')
   for k,v in data.items():
-   if k in ['checked','sources']: continue
+   if k in ['checked','sources','fields']: continue
    self.assertEqual(k,'j:'+v['id'])
    self.assertTrue(v['url'].startswith('https://'))
+ def test_general(self):
+  sample="""<li class="job-info"><h2><a href="/job/head-of-legal">Head of Legal at Example</a></h2><li class="job-desc">Remote</li><li class="job-item"><li id="job-date">"""+m.today.strftime('%d %B')+"""<a href='/jobs-location/abuja'>Abuja</a></li></ul>"""
+  j=list(m.mjm(sample,'Legal'))[0]
+  self.assertEqual((j['fields'],j['level'],j['place'],j['mode']),(['Legal'],'Senior / lead','Abuja','Remote'))
+ def test_nationwide(self):
+  self.assertEqual(len(m.fields),49)
+  self.assertEqual(len(set(m.fields.values())),49)

@@ -1,20 +1,15 @@
-# Rolewatch Nigeria
+# Rolewatch 2.0
+[Browse the free Nigerian job board](https://1pythagoras.github.io/rolewatch/)
 
-The scanner runs from .github/workflows/monitor.yml at 07:00 and 17:00 Africa/Lagos. Check Actions → Rolewatch → refresh for source coverage. Only rolewatch/public is published to Pages. If using private-repository Pages, enable Pages with GitHub Actions as source and set the Actions variable ROLEWATCH_PAGES to true. Run the workflow manually after enabling Pages. Never put a personal backup in this repository. Import it locally in the app.
+Search employers, titles and common skills across 49 career categories and filter by state or the FCT. Browse without signing in. Save jobs, follow companies, track applications and build editable email and letter drafts from a local profile. Nothing is sent to employers. The site has no subscription or account database.
 
-For local checks run `python -m unittest -v` then `python monitor.py` in rolewatch/. To preview use `python -m http.server 8000 -d public` from that same directory.
+## Personal information
+Use My profile to save your background and preferences in the current browser or import your existing Rolewatch personal JSON. Back up your data before switching devices or clearing browser storage. Import replaces your existing local activity. Keep backup files private. Do not add personal documents or credentials to this repository. Your data stays on the device unless you choose to share it.
 
-## Using the board
+## Sources and limitations
+The GitHub Actions workflow scans the latest listing pages for 49 MyJobMag categories, the Jobberman Nigeria jobs index and selected engineering employers at 06:00 and 16:00 UTC daily. GitHub may delay runs. Check Sources for per-page coverage. Listings link to their source. They are leads, not verified offers. Jobberman dates are estimates. Levels, arrangements and job types are inferred from text and omitted when unclear. Index results normally age out after 30 days. Outreach entries are enquiries, not open jobs. Employers can change or close vacancies at any time.
 
+The general assistant compares stated preferences and skills with available metadata and composes starter drafts from user-provided evidence. Its score is not a hiring probability. Imported assessments are retained. A separate optional classifier matches engineering listings to legacy CV tracks. No API key or LLM is required. Review requirements and wording before applying.
 
-Open Application assistant on a listing. Review the CV choice, gaps and fit rating. Edit the subject, application email and cover letter, then save. Attach your own CV when applying. Nothing is submitted automatically. The offline HTML is a separate snapshot and needs no GitHub account. Open it with a browser that runs local HTML and JavaScript. Some phone file previewers do not. If local storage is unavailable, download individual drafts.
-
-Status and draft changes are device and browser specific. Use Download backup after editing. Import the newest backup before changing devices or clearing browser data. Import replaces existing local edits. Keep backups private. They are plain text, not encrypted. They do not contain the actual CV documents. Current public postings come from jobs.json.
-
-## What runs in the cloud
-
-GitHub Actions runs on push, on manual request and at 06:00 and 16:00 UTC (07:00 and 17:00 in Nigeria). GitHub can delay runs. Check the Actions tab and the last search time. Scheduled workflows can be disabled after inactivity. Public jobs are retained in repository history. The workflow requires write access to commit the public data and deploy Pages.
-
-The scanner reads the ten index pages in monitor.py, follows up to twelve candidate links per page, and filters for early-career roles. It is not a whole-web search. Layout changes, downtime and blocked requests can prevent discovery. Check Search coverage. Some pages may have no matching links. Existing postings are not fully reverified every run. Dated jobs close after the deadline, older undated leads move to Outreach. Verify the source before applying.
-
-New jobs use FastEmbed with BAAI/bge-small-en-v1.5 on the GitHub runner for semantic CV classification when available, otherwise keywords. Only job descriptions and generic track names go to the matching code. Future draft suggestions combine job details with your local evidence. They are templates and preliminary fit ratings, not new free-form ChatGPT generations or hiring probabilities. There are no paid AI keys. Review all outputs, especially experience, location, NYSC and deadlines.
+## Development
+Run from rolewatch/ with Python 3.11. Run python -m unittest -v, then python monitor.py. Serve the application with python -m http.server 8000 -d public and browse to http://localhost:8000. The workflow checks the source and renders the updated board in headless Chrome before publishing rolewatch/public.
