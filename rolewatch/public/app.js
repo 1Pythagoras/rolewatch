@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id), esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const states='Abia,Adamawa,Akwa Ibom,Anambra,Bauchi,Bayelsa,Benue,Borno,Cross River,Delta,Ebonyi,Edo,Ekiti,Enugu,FCT (Abuja),Gombe,Imo,Jigawa,Kaduna,Kano,Katsina,Kebbi,Kogi,Kwara,Lagos,Nasarawa,Niger,Ogun,Ondo,Osun,Oyo,Plateau,Rivers,Sokoto,Taraba,Yobe,Zamfara'.split(',')
-const key='rw-private-v1',cache='rw-feed',filterIds=['q','state','field','level','mode','kind','age','source','nysc','following']
+const key='rw-private-v1',cache='rw-feed',filterIds=['q','state','field','level','mode','kind','age','source','nysc','following','matchOnly']
 const day=()=>new Date(Date.now()+3600000).toISOString().slice(0,10),days=s=>s?Math.floor((Date.parse(day())-Date.parse(s))/86400000):9999
 const human=s=>s?new Date(s+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''
 const options=(arr,sel)=>arr.map(x=>'<option '+(x===sel?'selected':'')+'>'+esc(x)+'</option>').join('')
@@ -17,16 +17,7 @@ function terms(x){return (x||'').toLowerCase().split(',').map(t=>t.trim()).filte
 function normalize(j){
  j.fields=j.fields||['Engineering'];j.skills=j.skills||[]
  j.search=[j.company,j.title,j.place,(j.locations||[]).join(' '),j.fields.join(' '),j.skills.join(' '),j.kind,j.mode,j.level,j.focus].join(' ').toLowerCase()
- return j
-}
-function fit(j){
- let a=p['a:'+j.id],pr=p.profile||{},sk=terms(pr.skills),hits=sk.filter(t=>j.search.includes(t)),field=j.fields.includes(pr.field),loc=pr.location&&locationMatch(j,pr.location)
- if(a&&a.score)return {score:Number(a.score),why:a.why,cv:a.cv}
- let score=0,total=0,reasons=[]
- if(pr.field){total+=4;if(field){score+=4;reasons.push('Profession matches')}else reasons.push('Different profession')}
- if(pr.location){total+=2;if(loc){score+=2;reasons.push('Location matches')}else reasons.push('Location differs or is missing')}
- if(sk.length){total+=4;score+=4*Math.min(1,hits.length/Math.min(3,sk.length));reasons.push(hits.length?'Skills mentioned: '+hits.join(', '):'No listed skills overlap')}
- return {score:total?Math.round(10*score/total):null,why:reasons.join(' · '),cv:(pr.evidence&&j.cv?j.cv:j.fields[0])}
+ j.tokens=tokenize([j.title,j.skills.join(' '),j.focus].join(' '));return j
 }
 function show(title,html){
  $('heading').textContent=title;$('content').innerHTML=html
@@ -65,6 +56,7 @@ function card(j){
 }
 function inTab(j){
  let s=state(j)
+ if(tab==='Outreach')return s!=='Hidden'&&!closed(j)&&named(j)
  if(tab==='Saved')return s==='Saved'
  if(tab==='Applications')return !['Track','Saved','Hidden'].includes(s)
  if(tab==='Hidden')return s==='Hidden'
@@ -75,15 +67,21 @@ function render(reset=true){
  const v=id=>$(id).value,q=v('q').trim().toLowerCase().split(/\s+/)
  let rows=list.filter(j=>inTab(j)&&q.every(t=>j.search.includes(t))&&locationMatch(j,v('state'))&&(!v('field')||j.fields.includes(v('field')))&&['kind','mode','level','source'].every(k=>!v(k)||j[k]===v(k))&&(!v('age')||days(j.posted)<Number(v('age')))&&(!$('nysc').checked||j.search.includes('nysc'))&&(!$('following').checked||followed(j)))
  let sort=$('sort').selectedIndex
+ if($('matchOnly').checked)rows=rows.filter(j=>fit(j).score>=5)
+ $('recommend').textContent=hasPrefs()?'My matches':'Upload CV'
+ $('matchOnly').disabled=!hasPrefs()
+ $('matchOnly').parentElement.hidden=!hasPrefs()
+ 
  if(sort===1)rows.forEach(j=>j.rank=fit(j).score||0)
  rows.sort((a,b)=>(sort===1?b.rank-a.rank:sort===2?(a.deadline||'9999').localeCompare(b.deadline||'9999'):sort===3?a.company.localeCompare(b.company):0)||(b.posted||b.added).localeCompare(a.posted||a.added)||a.company.localeCompare(b.company))
+ if(tab==='Outreach')rows=groupEmployers(rows)
  $('ns').textContent=list.filter(j=>state(j)==='Saved').length||''
  for(let b of $('nav').children)b.classList.toggle('active',tab===b.dataset.tab)
  $('title').textContent=({Jobs:'Find your next role.',Saved:'Your shortlist.',Applications:'Your applications.',Outreach:'Companies to contact.',Hidden:'Hidden listings.'})[tab]
- $('tagline').textContent=({Jobs:'Explore opportunities across Nigeria, from internships to leadership.',Saved:'Review saved jobs and prepare your next application.',Applications:'Track interviews, offers and decisions on this device.',Outreach:'Enquire directly. These companies may have no current vacancies.',Hidden:'Change a listing’s status to bring it back.'})[tab]
- $('count').textContent=rows.length.toLocaleString()+' '+(tab==='Jobs'?'job'+(rows.length===1?'':'s'):rows.length===1?'result':'results')
- $('pills').innerHTML=filterIds.filter(k=>$(k).type==='checkbox'?$(k).checked:v(k)).map(k=>'<button data-reset="'+k+'">'+esc(k==='age'?v(k)+' day filter':k==='following'?'Following':k==='nysc'?'NYSC':v(k))+' ×</button>').join('')
- $('cards').innerHTML=rows.slice(0,limit).map(card).join('')||'<div class="empty"><h3>'+(!rows.length&&tab==='Saved'?'No saved matches':tab==='Applications'?'No applications here yet':'No matches here')+'</h3><p>'+(tab==='Applications'?'Open a job and change its status to Applied.':'Try another keyword or clear the filters.')+'</p><button id="again">Explore all jobs</button></div>'
+ $('tagline').textContent=({Jobs:'Explore opportunities across Nigeria, from internships to leadership.',Saved:'Review saved jobs and prepare your next application.',Applications:'Track interviews, offers and decisions on this device.',Outreach:'Find employers by profession, explore their listings and draft an enquiry.',Hidden:'Change a listing’s status to bring it back.'})[tab]
+ $('count').textContent=rows.length.toLocaleString()+' '+(tab==='Outreach'?(rows.length===1?'company':'companies'):tab==='Jobs'?'job'+(rows.length===1?'':'s'):rows.length===1?'result':'results')
+ $('pills').innerHTML=filterIds.filter(k=>$(k).type==='checkbox'?$(k).checked:v(k)).map(k=>'<button data-reset="'+k+'">'+esc(k==='age'?v(k)+' day filter':k==='matchOnly'?'My matches':k==='following'?'Following':k==='nysc'?'NYSC':v(k))+' ×</button>').join('')
+ $('cards').innerHTML=rows.slice(0,limit).map(tab==='Outreach'?employerCard:card).join('')||'<div class="empty"><h3>'+(!rows.length&&tab==='Saved'?'No saved matches':tab==='Applications'?'No applications here yet':'No matches here')+'</h3><p>'+(tab==='Applications'?'Open a job and change its status to Applied.':'Try another keyword or clear the filters.')+'</p><button id="again">Explore all jobs</button></div>'
  $('more').hidden=rows.length<=limit
 }
 function clearAll(){filterIds.forEach(k=>{$(k).checked=false;if($(k).type!=='checkbox')$(k).value='' });$('sort').selectedIndex=0}
@@ -120,19 +118,24 @@ async function read(){
  }catch{cached=true;try{db=JSON.parse(localStorage.getItem(cache))||db}catch{}}
  $('reload').disabled=false
  $('latest').textContent=db.checked?(cached?'Cached · ':'Updated ')+new Date(db.checked).toLocaleString('en-GB',{timeZone:'Africa/Lagos',dateStyle:'medium',timeStyle:'short'})+' WAT':'Unable to load jobs. Retry refresh.'
+ if(hasPrefs()&&tab==='Jobs')$('sort').selectedIndex=1
  populate()
 }
-function profile(){
+function profile(after){
  const pr=p.profile||{}
- show('My profile','<h2>Personalise Rolewatch</h2><p>Optional and free. Your details and drafts stay in this browser. There is no account or automatic sync.</p><form id="pf"><label>Name<input maxlength="80" id="person" required autocomplete="name"></label><label>Preferred profession<select id="profession"><option value="">Any profession</option>'+options(db.fields||[],pr.field)+'</select></label><label>Preferred location<select id="location"><option value="">All Nigeria</option>'+options(states,pr.location)+'</select></label><label>Skills, separated by commas<input id="skills" maxlength="300" placeholder="Excel, accounting, payroll"></label><label>Introduce yourself<textarea id="intro" maxlength="600" placeholder="Write a sentence about your background and experience."></textarea></label><label>A project or achievement<textarea id="example" maxlength="850" placeholder="What did you do, and what changed as a result?"></textarea></label><div class="actions"><button class="fill">Save profile</button><button type="button" id="showHidden">Hidden jobs</button></div></form><h3>Companies you follow</h3><div id="companies"></div><p>Use the Companies I follow filter to see their listings.</p><h3>Data & backups</h3><p>Import a previous Rolewatch file or move a backup between devices. The file contains private information. Keep it off public websites.</p><div class="actions"><button id="importBtn" class="outline">Import personal file</button><input hidden type="file" id="importFile" accept=".json"><button class="outline" id="backup">Download backup</button><button id="erase">Clear local profile and activity</button></div><p id="feedback" role="status"></p>')
+ show('My profile','<h2>Personalise Rolewatch</h2><p>Optional and free. Your details and drafts stay in this browser. There is no account or automatic sync.</p><form id="pf"><label>Name<input maxlength="80" id="person" required autocomplete="name"></label><label>Preferred profession<select id="profession"><option value="">Any profession</option>'+options(db.fields||[],pr.field)+'</select></label><label>Preferred location<select id="location"><option value="">All Nigeria</option>'+options(states,pr.location)+'</select></label><label>Skills, separated by commas<input id="skills" maxlength="300" placeholder="Excel, accounting, payroll"></label><label>Introduce yourself<textarea id="intro" maxlength="600" placeholder="Write a sentence about your background and experience."></textarea></label><label>A project or achievement<textarea id="example" maxlength="850" placeholder="What did you do, and what changed as a result?"></textarea></label><div class="actions"><button class="fill">Save profile</button><button type="button" id="showHidden">Hidden jobs</button></div></form><h3>Companies you follow</h3><div id="companies"></div><p>Use the Companies I follow filter to see their listings.</p><h3>Data & backups</h3><p>Import a previous Rolewatch file or move a backup between devices. The file contains private information. Keep it off public websites.</p><div class="actions"><button id="importBtn" class="outline">Import backup (JSON)</button><input hidden type="file" id="importFile" accept=".json"><button class="outline" id="backup">Download backup</button><button id="erase">Clear local profile and activity</button></div><p id="feedback" role="status"></p>')
  for(const [k,v] of Object.entries({person:pr.name,skills:pr.skills,intro:pr.intro,example:pr.example}))$(k).value=v||''
+ cvControls(pr)
  $('companies').textContent=(p.follows||[]).join(' · ')||'Select Follow company on a listing to start.'
  $('pf').oninput=()=>dirty=true
  $('pf').onsubmit=e=>{
  e.preventDefault()
  if(!$('person').value.trim())return
- p.profile={...pr,name:$('person').value.trim(),field:$('profession').value,location:$('location').value,skills:$('skills').value,intro:$('intro').value,example:$('example').value}
- let ok=persist();dirty=false;closeModal();$('sort').selectedIndex=1;populate();if(ok)toast('Profile saved. Showing best matches first.')
+ p.profile={...pr,revised:true,targets:$('targets').value,qualification:$('qualification').value,years:$('years').value,level:$('prefLevel').value,mode:$('prefMode').value,name:$('person').value.trim(),field:$('profession').value,location:$('location').value,skills:$('skills').value,intro:$('intro').value,example:$('example').value}
+ let ok=persist();dirty=false;closeModal();populate()
+ if(typeof after==='function'){after();return}
+ if(hasPrefs())matches()
+ if(ok)toast(hasPrefs()?'Profile saved. Showing matching jobs.':'Profile saved on this device.')
  }
  $('showHidden').onclick=()=>{closeModal();if(!$('modal').open)switchTo('Hidden')}
  $('backup').onclick=backup
@@ -149,6 +152,7 @@ function profile(){
  }
  if(Array.isArray(from.follows))next.follows=from.follows.filter(x=>typeof x==='string')
  for(let [k,v] of Object.entries(from)){
+  if(k.startsWith('out:')&&typeof v?.email==='string')next[k]=v
   if(/^s:[a-z0-9-]{1,75}$/.test(k)&&stages.includes(v))next[k]=v
   if(/^[ad]:[a-z0-9-]{1,75}$/.test(k)&&typeof v?.email==='string'&&typeof v.letter==='string')next[k]=v
   if(/^keep:[a-z0-9-]{1,75}$/.test(k)&&valid(v))next[k]=v
@@ -168,10 +172,10 @@ function detail(j){
  $('reason').textContent=f.why||'Add a profession, skills or location to your profile for a match rating.'
  $('follow').onclick=()=>{let names=new Set(p.follows||[]);if(names.has(j.company))names.delete(j.company);else names.add(j.company);p.follows=[...names];let ok=persist();render();detail(j);if(!ok)$('feedback').textContent='Browser storage unavailable.'}
  $('stage').onchange=()=>{setStage(j,$('stage').value);$('feedback').textContent='Status updated on this device.'}
- $('make').onclick=()=>p.profile?drafts(j):profile()
+ $('make').onclick=()=>p.profile?drafts(j):profile(()=>drafts(j))
 }
 function drafts(j){
- let pr=p.profile,a=p['a:'+j.id],custom=p['d:'+j.id],ev=pr.evidence?.[j.cv]
+ let pr=p.profile,a=pr.revised?null:p['a:'+j.id],custom=p['d:'+j.id],ev=pr.revised?null:pr.evidence?.[j.cv]
  let greeting='Dear '+j.company+' team,',sig='Best regards,\n'+pr.name
  let inquiry=j.status==='Enquire'
  let intro=inquiry?'I’m writing to ask whether you’re considering applicants for '+j.title+' at '+j.company+'.':'I’m applying for the '+j.title+' position at '+j.company+'.'
@@ -188,10 +192,13 @@ $('cards').onclick=e=>{
  if(e.target.id==='again')return switchTo('Jobs')
  let action=e.target.closest('button')?.dataset.action,j=list.find(j=>j.id===e.target.closest('article')?.dataset.id)
  if(!j)return
+ if(action==='company')return employer(j)
+ if(action==='enquire')return enquire(j)
  if(action==='bookmark')setStage(j,state(j)==='Saved'?'Track':'Saved')
  if(action==='details')detail(j)
 }
 $('coverage').onclick=()=>show('Search coverage','<h2>Latest scan</h2><p>'+esc($('latest').textContent)+'</p><p>Searches are scheduled for 7 am and 5 pm Nigerian time. Refresh loads the latest published results. Counts show source matches before duplicates and eligibility checks. Zero means no matching links were parsed.</p><h3>Fields, sources & locations</h3><div id="coverageList">'+Object.entries(db.sources||{}).map(([k,v])=>'<div>'+esc(k)+' · '+esc(v)+'</div>').join('')+'</div>')
+$('recommend').onclick=()=>matches()
 $('reload').onclick=read
 try{p=JSON.parse(localStorage.getItem(key))||{}}catch{}
 read()

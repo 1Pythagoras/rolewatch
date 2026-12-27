@@ -19,6 +19,22 @@ addEventListener('load',async()=>{
   check(JSON.parse(localStorage.getItem(key))['d:'+j.id].letter==='Saved example','persistence')
   setStage(j,'Applied');switchTo('Applications');check(document.querySelector('article'),'applications')
   check(document.documentElement.scrollWidth<=innerWidth+1,'overflow')
+  switchTo('Outreach')
+  for(let sector of ['Finance & accounting','Healthcare']){
+   $('field').value=sector;render()
+   check(document.querySelector('[data-action="company"]'),sector+' outreach')
+  }
+  document.querySelector('[data-action="company"]').click()
+  $('enquire').click()
+  check($('omail').value.includes('Test User'),'enquiry')
+  closeModal()
+  switchTo('Jobs');p.profile=null;profile();$('pasteCV').click()
+  $('cvPaste').value='Jane Example\nRegistered Nurse\nLagos, Nigeria\nSkills: Nursing, Patient care, BLS\nProvided patient care to patients in an outpatient clinic.'
+  $('useText').click()
+  check($('person').value==='Jane Example'&&$('profession').value==='Healthcare','CV profile')
+  $('pf').requestSubmit()
+  check($('matchOnly').checked&&document.querySelector('article'),'matches')
+  check(document.documentElement.scrollWidth<=innerWidth+1,'mobile matches')
   document.body.dataset.smoke='passed'
  }catch(e){document.body.dataset.smoke=String(e)}
 })
