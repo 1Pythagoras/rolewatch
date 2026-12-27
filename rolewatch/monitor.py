@@ -31,7 +31,9 @@ def mjm(s,field):
   if (today-date).days>30:continue
   loc=', '.join(dict.fromkeys(clean(v) for v in re.findall(r"""href=['"]/jobs-location/[^'"]+['"][^>]*>([^<]+)""",chunk.split('</ul>')[0])))
   body=clean(chunk[h.end():].split('class="job-item"')[0])
-  yield make(title,company,loc,'https://www.myjobmag.com'+h[1],field,str(date),body,'MyJobMag')
+  row=make(title,company,loc,'https://www.myjobmag.com'+h[1],field,str(date),body,'MyJobMag')
+  if re.search(r'and [0-9]+ other location',chunk.split('</ul>')[0]):row['multi']=True
+  yield row
 def jb(s):
  for x in re.split(r'<a\s+href="https://www.jobberman.com/listings/',s)[1:]:
   if 'listing-title-link' not in x[:600]:continue
@@ -47,6 +49,39 @@ def jb(s):
   age=int(days[1])*dict(day=1,week=7,month=30,hour=0,minute=0)[days[2].lower()] if days else 0
   if age>30:continue
   yield make(name,co or 'Employer unlisted',vals[0] if vals else '','https://www.jobberman.com/listings/'+slug,fld,str(today-dt.timedelta(days=age)) if days else '',clean(x[:9700]),'Jobberman')
+states='Abia,Adamawa,Akwa Ibom,Anambra,Bauchi,Bayelsa,Benue,Borno,Cross River,Delta,Ebonyi,Edo,Ekiti,Enugu,Abuja,Gombe,Imo,Jigawa,Kaduna,Kano,Katsina,Kebbi,Kogi,Kwara,Lagos,Nasarawa,Niger,Ogun,Ondo,Osun,Oyo,Plateau,Rivers,Sokoto,Taraba,Yobe,Zamfara'.split(',')
+def classify(title):
+ for label,words in {
+  'Education':'teacher|lecturer|education|tutor|instructor|principal|professor',
+  'Technology':'software|programmer|developer|IT support|technology|devops|cyber|web designer',
+  'Healthcare':'doctor|nurse|health|medical|surgeon|dental|midwi|clinical|laboratory',
+  'Pharmacy':'pharma','Banking':'bank|credit officer|loan officer',
+  'Finance & accounting':'account|financ|audit|cashier|tax|bookkeep',
+  'Sales':'sales|business development|merchandis|commercial officer',
+  'Engineering':'engineer|technician|mechanic|electrical|maintenance',
+  'Marketing':'market|brand|communications|social media',
+  'Administration':'admin|secretary|receptionist|personal assistant|executive assistant',
+  'Data & AI':'data|artificial intelligence','Agriculture':'farm|agric|agronom',
+  'Driving':'driver|rider','Media & entertainment':'video|media|photograph',
+  'Legal':'legal|lawyer|counsel','Design & architecture':'design|architect',
+  'Customer service':'customer|client service','Logistics':'logistics|warehouse|dispatch',
+  'Procurement':'supply chain|procurement|storekeeper','Human resources':'recruiter|human resources|hr officer',
+  'Construction':'surveyor|construction|builder','Security':'security|guard',
+  'Hospitality':'hotel|chef|waiter|restaurant|bartender','Internships':'internship|intern$|nysc',
+  'Graduate programmes':'graduate|trainee','Project management':'project manager|project officer',
+  'Management':'director|manager','Research':'research','Cleaning':'cleaner|janitor'
+ }.items():
+  if re.search(words,title,re.I):return label
+ return 'General'
+def scan_state(place):
+ slug=place.lower().replace(' ','-')
+ try:
+  if os.getenv('FIXTURES'):page=Path('/tmp/states',slug).read_text(errors='replace')
+  else:
+   time.sleep(1)
+   page=get('https://www.myjobmag.com/jobs-location/'+slug)
+  return list(mjm(page,'General'))
+ except Exception:return None
 def scan(key):
  try:
   if os.getenv('FIXTURES'):s=Path('/tmp/feeds',key).read_text(errors='replace')
@@ -79,6 +114,21 @@ def run():
      if old.get('source')=='Jobberman' and old.get('posted') and j['posted']:old['posted']=min(j['posted'],old['posted'])
      seen[sig]=old;continue
     jobs['j:'+j['id']]=known[j['url']]=seen[sig]=j
+ with ThreadPoolExecutor(max_workers=3) as pool:
+  for place,rows in zip(states,pool.map(scan_state,states)):
+   health['State · '+place]=len(rows) if rows!=None else 'Unavailable'
+   for j in rows or []:
+    sig=tuple(re.sub(r'\W+','',j[x].lower()) for x in ('title','company','place'))
+    old=known.get(j['url']) or seen.get(sig)
+    if not old:
+     j['fields']=[classify(j['title'])]
+     jobs['j:'+j['id']]=j
+     old=j
+    known[j['url']]=seen[sig]=old
+    if j.get('multi'):old['multi']=True
+    if old['place']=='Location unlisted':old['place']=place
+    if place!=old['place'] and (old.get('multi') or j['place']==place):
+     old['locations']=sorted(set(old.get('locations',[])+[place]))
  if not seen:raise RuntimeError('No fresh listing data from any index. Previous feed preserved.')
  if not os.getenv('FIXTURES'):
   for org,url in list(sources.items())[3:]:

@@ -5,18 +5,18 @@ const key='rw-private-v1',cache='rw-feed',filterIds=['q','state','field','level'
 const day=()=>new Date(Date.now()+3600000).toISOString().slice(0,10),days=s=>s?Math.floor((Date.parse(day())-Date.parse(s))/86400000):9999
 const human=s=>s?new Date(s+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''
 const options=(arr,sel)=>arr.map(x=>'<option '+(x===sel?'selected':'')+'>'+esc(x)+'</option>').join('')
-const names=['Jobs','Saved','Applications','Outreach'],stages=['Track','Saved','Applied','Interview','Offer','Rejected','Hidden']
+const stages=['Track','Saved','Applied','Interview','Offer','Rejected','Hidden']
 let db={},list=[],p={},tab='Jobs',limit=18,timer,current,dirty=false,editing=false
 function toast(s){clearTimeout(timer);$('toast').textContent=s;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,3400)}
 function persist(){try{localStorage.setItem(key,JSON.stringify(p));return true}catch{toast('Storage unavailable. Download a backup to keep your changes.');return false}}
 function state(j){return p['s:'+j.id]||'Track'}
 function closed(j){return j.status==='Closed'||j.deadline&&j.deadline<day()}
 function followed(j){return (p.follows||[]).includes(j.company)}
-function locationMatch(j,s){return !s||new RegExp('\\b'+(s==='FCT (Abuja)'?'(abuja|fct)':s)+'\\b','i').test(j.place)}
+function locationMatch(j,s){return !s||j.locations?.includes(s==='FCT (Abuja)'?'Abuja':s)||new RegExp('\\b'+(s==='FCT (Abuja)'?'(abuja|fct)':s)+'\\b','i').test(j.place)}
 function terms(x){return (x||'').toLowerCase().split(',').map(t=>t.trim()).filter(Boolean)}
 function normalize(j){
  j.fields=j.fields||['Engineering'];j.skills=j.skills||[]
- j.search=[j.company,j.title,j.place,j.fields.join(' '),j.skills.join(' '),j.kind,j.mode,j.level,j.focus].join(' ').toLowerCase()
+ j.search=[j.company,j.title,j.place,(j.locations||[]).join(' '),j.fields.join(' '),j.skills.join(' '),j.kind,j.mode,j.level,j.focus].join(' ').toLowerCase()
  return j
 }
 function fit(j){
@@ -61,7 +61,7 @@ function when(j){
 }
 function card(j){
  let s=state(j),f=fit(j)
- return '<article data-id="'+j.id+'"><div class="row"><div class="identity">'+mark(j)+'<div><button class="name" data-action="details">'+esc(j.title)+'</button><div class="company">'+esc(j.company)+' · '+esc(j.place)+'</div></div></div><button class="bookmark" aria-label="'+(s==='Saved'?'Unsave':'Save')+' '+esc(j.title)+'" aria-pressed="'+(s==='Saved')+'" data-action="bookmark" '+(s==='Track'||s==='Saved'?'':'hidden')+'><svg viewBox="0 0 24 24"><path d="M5 4q0-1 1-1h12q1 0 1 1v17l-7-5-7 5z"/></svg></button></div>'+chips(j)+'<div class="status">'+[s==='Track'?'':s,f.score===null?'':f.score+'/10 fit',followed(j)?'Following':''].filter(Boolean).join(' · ')+'</div><div class="actions"><small>'+esc(when(j))+' · '+esc(j.source||'Listing')+'</small><button data-action="details" class="soft">View details</button><a href="'+esc(j.url)+'" rel="noopener noreferrer" class="outline" target="_blank">View source ↗</a></div></article>'
+ return '<article data-id="'+j.id+'"><div class="row"><div class="identity">'+mark(j)+'<div><button class="name" data-action="details">'+esc(j.title)+'</button><div class="company">'+esc(j.company)+' · '+esc(j.place)+(j.multi?' + more':'')+'</div></div></div><button class="bookmark" aria-label="'+(s==='Saved'?'Unsave':'Save')+' '+esc(j.title)+'" aria-pressed="'+(s==='Saved')+'" data-action="bookmark" '+(s==='Track'||s==='Saved'?'':'hidden')+'><svg viewBox="0 0 24 24"><path d="M5 4q0-1 1-1h12q1 0 1 1v17l-7-5-7 5z"/></svg></button></div>'+chips(j)+'<div class="status">'+[s==='Track'?'':s,f.score===null?'':f.score+'/10 fit',followed(j)?'Following':''].filter(Boolean).join(' · ')+'</div><div class="actions"><small>'+esc(when(j))+' · '+esc(j.source||'Listing')+'</small><button data-action="details" class="soft">View details</button><a href="'+esc(j.url)+'" rel="noopener noreferrer" class="outline" target="_blank">View source ↗</a></div></article>'
 }
 function inTab(j){
  let s=state(j)
@@ -81,7 +81,7 @@ function render(reset=true){
  for(let b of $('nav').children)b.classList.toggle('active',tab===b.dataset.tab)
  $('title').textContent=({Jobs:'Find your next role.',Saved:'Your shortlist.',Applications:'Your applications.',Outreach:'Companies to contact.',Hidden:'Hidden listings.'})[tab]
  $('tagline').textContent=({Jobs:'Explore opportunities across Nigeria, from internships to leadership.',Saved:'Review saved jobs and prepare your next application.',Applications:'Track interviews, offers and decisions on this device.',Outreach:'Enquire directly. These companies may have no current vacancies.',Hidden:'Change a listing’s status to bring it back.'})[tab]
- $('count').textContent=rows.length.toLocaleString()+' '+(tab==='Jobs'?'job'+(rows.length===1?'':'s'):'results')
+ $('count').textContent=rows.length.toLocaleString()+' '+(tab==='Jobs'?'job'+(rows.length===1?'':'s'):rows.length===1?'result':'results')
  $('pills').innerHTML=filterIds.filter(k=>$(k).type==='checkbox'?$(k).checked:v(k)).map(k=>'<button data-reset="'+k+'">'+esc(k==='age'?v(k)+' day filter':k==='following'?'Following':k==='nysc'?'NYSC':v(k))+' ×</button>').join('')
  $('cards').innerHTML=rows.slice(0,limit).map(card).join('')||'<div class="empty"><h3>'+(!rows.length&&tab==='Saved'?'No saved matches':tab==='Applications'?'No applications here yet':'No matches here')+'</h3><p>'+(tab==='Applications'?'Open a job and change its status to Applied.':'Try another keyword or clear the filters.')+'</p><button id="again">Explore all jobs</button></div>'
  $('more').hidden=rows.length<=limit
@@ -163,7 +163,7 @@ $('profile').onclick=$('privacy').onclick=profile
 function detail(j){
  current=j
  let f=fit(j),stage=state(j),signal=closed(j)?'Archived or closed. Check the source before applying.':j.status==='Enquire'?'Enquiry only. Hiring is unconfirmed.':'The source may change or close. Verify the deadline and requirements before applying.'
- show('Role details','<h2>'+esc(j.title)+'</h2><div class="company">'+esc(j.company)+' · '+esc(j.place)+'</div>'+chips(j)+'<strong>'+esc(when(j))+'</strong><p>'+esc(j.note||'')+'</p>'+(j.skills.length?'<p>Listing mentions '+esc(j.skills.join(', '))+'.</p>':'')+'<p>'+signal+' Never pay a recruitment fee.</p><div class="actions"><a class="fill" target="_blank" rel="noopener noreferrer" href="'+esc(j.url)+'">Open '+esc(j.source||'source')+' ↗</a><button id="follow" class="outline">'+(followed(j)?'Unfollow company':'Follow company')+'</button></div><label>Application status<select id="stage">'+options(stages,stage)+'</select></label><h3>Application assistant</h3><p id="match"></p><p id="reason"></p><p>Fit is a guide based on available evidence. It does not predict a job offer.</p><div class="actions"><button id="make" class="soft">'+(p.profile?'Open email & cover letter':'Create a profile for drafts')+'</button></div><p id="feedback"></p>')
+ show('Role details','<h2>'+esc(j.title)+'</h2><div class="company">'+esc(j.company)+' · '+esc([j.place,...(j.locations||[])].join(', '))+(j.multi?' · Check source for full list':'')+'</div>'+chips(j)+'<strong>'+esc(when(j))+'</strong><p>'+esc(j.note||'')+'</p>'+(j.skills.length?'<p>Listing mentions '+esc(j.skills.join(', '))+'.</p>':'')+'<p>'+signal+' Never pay a recruitment fee.</p><div class="actions"><a class="fill" target="_blank" rel="noopener noreferrer" href="'+esc(j.url)+'">Open '+esc(j.source||'source')+' ↗</a><button id="follow" class="outline">'+(followed(j)?'Unfollow company':'Follow company')+'</button></div><label>Application status<select id="stage">'+options(stages,stage)+'</select></label><h3>Application assistant</h3><p id="match"></p><p id="reason"></p><p>Fit is a guide based on available evidence. It does not predict a job offer.</p><div class="actions"><button id="make" class="soft">'+(p.profile?'Open email & cover letter':'Create a profile for drafts')+'</button></div><p id="feedback"></p>')
  $('match').textContent=(f.score===null?'':f.score+'/10 fit · ')+(p.profile?.evidence&&j.cv?'Recommended CV: '+f.cv:'Highlight relevant '+String(f.cv||'professional').toLowerCase()+' experience in your CV.')
  $('reason').textContent=f.why||'Add a profession, skills or location to your profile for a match rating.'
  $('follow').onclick=()=>{let names=new Set(p.follows||[]);if(names.has(j.company))names.delete(j.company);else names.add(j.company);p.follows=[...names];let ok=persist();render();detail(j);if(!ok)$('feedback').textContent='Browser storage unavailable.'}
@@ -191,7 +191,7 @@ $('cards').onclick=e=>{
  if(action==='bookmark')setStage(j,state(j)==='Saved'?'Track':'Saved')
  if(action==='details')detail(j)
 }
-$('coverage').onclick=()=>show('Search coverage','<h2>Latest scan</h2><p>'+esc($('latest').textContent)+'</p><p>Searches are scheduled for 7 am and 5 pm Nigerian time. Refresh loads the latest published results. Counts show source matches before duplicates and eligibility checks. Zero means no matching links were parsed.</p><h3>MyJobMag fields & other sources</h3><div id="coverageList">'+Object.entries(db.sources||{}).map(([k,v])=>'<div>'+esc(k)+' · '+esc(v)+'</div>').join('')+'</div>')
+$('coverage').onclick=()=>show('Search coverage','<h2>Latest scan</h2><p>'+esc($('latest').textContent)+'</p><p>Searches are scheduled for 7 am and 5 pm Nigerian time. Refresh loads the latest published results. Counts show source matches before duplicates and eligibility checks. Zero means no matching links were parsed.</p><h3>Fields, sources & locations</h3><div id="coverageList">'+Object.entries(db.sources||{}).map(([k,v])=>'<div>'+esc(k)+' · '+esc(v)+'</div>').join('')+'</div>')
 $('reload').onclick=read
 try{p=JSON.parse(localStorage.getItem(key))||{}}catch{}
 read()

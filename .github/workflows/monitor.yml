@@ -39,12 +39,16 @@ jobs:
         run: |
           python -u monitor.py
           python -m unittest -v
-          python3 -m http.server 8000 --bind 127.0.0.1 -d public > /tmp/server-log 2>&1 &
+          cp -r public /tmp/site-check
+          cp smoke.js /tmp/site-check/
+          sed -i 's|</body>|<script src="smoke.js"></script></body>|' /tmp/site-check/index.html
+          python3 -m http.server 8000 --bind 127.0.0.1 -d /tmp/site-check > /tmp/server-log 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
           sleep 1
-          google-chrome --headless --disable-gpu --no-first-run --user-data-dir="$RUNNER_TEMP/rolewatch-smoke" --virtual-time-budget=7000 --dump-dom http://127.0.0.1:8000/ > /tmp/dashboard.html
-          grep -q '<article data-id=' /tmp/dashboard.html
+          google-chrome --headless --window-size=390,844 --disable-gpu --no-first-run --user-data-dir="$RUNNER_TEMP/rolewatch-smoke" --virtual-time-budget=7000 --dump-dom http://127.0.0.1:8000/ > /tmp/dashboard.html
+          grep -o 'data-smoke="[^"]*"' /tmp/dashboard.html || true
+          grep -q 'data-smoke="passed"' /tmp/dashboard.html
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
           a=json.load(open('public/jobs.json'))

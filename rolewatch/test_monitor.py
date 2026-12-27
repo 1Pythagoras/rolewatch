@@ -25,3 +25,9 @@ class Scanner(unittest.TestCase):
  def test_nationwide(self):
   self.assertEqual(len(m.fields),49)
   self.assertEqual(len(set(m.fields.values())),49)
+ def test_state_sources(self):
+  self.assertEqual(len(set(m.states)),37)
+  self.assertIn('Abuja',m.states)
+  self.assertEqual(m.classify('Primary School Teacher'),'Education')
+  self.assertEqual(m.classify('Senior Accountant'),'Finance & accounting')
+  self.assertEqual(m.classify('Staff Nurse'),'Healthcare')
